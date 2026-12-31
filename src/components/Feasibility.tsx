@@ -4,7 +4,7 @@ import { useState } from "react";
 import { band, EMAIL_SUBJECT, QUESTIONS, toEmail, type Report, type Score } from "@/lib/feasibility";
 import { MAX_CHARS } from "@/lib/types";
 
-const RATING_COLOURS = ["#dc2626", "#ea580c", "#ca8a04", "#65a30d", "#16a34a"];
+const RATING_COLOURS = ["#ffa62b", "#e99622", "#489fb5", "#237f91", "#16697a"];
 
 function Rating({ label, value, reason }: { label: string; value: number; reason: string }) {
   return (
@@ -12,10 +12,10 @@ function Rating({ label, value, reason }: { label: string; value: number; reason
       <p className="font-semibold">{label}: {value}/5</p>
       <div className="my-2 flex gap-1" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((n) => (
-          <span key={n} className="h-2 flex-1 rounded-full" style={{ background: n <= value ? RATING_COLOURS[value - 1] : "#e8e4dc" }} />
+          <span key={n} className="h-2 flex-1 rounded-full" style={{ background: n <= value ? RATING_COLOURS[value - 1] : "#cbd9d8" }} />
         ))}
       </div>
-      <p className="text-sm text-gray-600">{reason}</p>
+      <p className="text-sm text-[#526d73]">{reason}</p>
     </div>
   );
 }
@@ -23,11 +23,11 @@ function Rating({ label, value, reason }: { label: string; value: number; reason
 export function ScoreCard({ score }: { score: Score }) {
   const { label, colour } = band(score.overall);
   return (
-    <div className="rounded border border-[#e8e4dc] bg-white p-6">
+    <div className="glass-panel rounded-2xl p-6">
       <div className="flex flex-wrap items-center gap-6">
         <div className="relative h-32 w-32 shrink-0">
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" fill="none" strokeWidth="9" aria-hidden="true">
-            <circle cx="50" cy="50" r="42" stroke="#e8e4dc" />
+            <circle cx="50" cy="50" r="42" stroke="#cbd9d8" />
             <circle cx="50" cy="50" r="42" pathLength="100" stroke={colour} strokeDasharray={`${score.overall} 100`} />
           </svg>
           <span className="absolute inset-0 flex items-center justify-center text-4xl font-bold">{score.overall}</span>
@@ -35,10 +35,10 @@ export function ScoreCard({ score }: { score: Score }) {
         <div className="min-w-60 flex-1">
           <p className="text-2xl font-bold" style={{ color: colour }}>{label}</p>
           <p className="mt-1">{score.summary}</p>
-          <p className="mt-1 text-sm text-gray-600">An AI estimate to support your judgement, not a guarantee.</p>
+          <p className="mt-1 text-sm text-[#526d73]">An AI estimate to support your judgement, not a guarantee.</p>
         </div>
       </div>
-      <div className="mt-6 grid gap-6 border-t border-[#e8e4dc] pt-5 sm:grid-cols-2">
+      <div className="mt-6 grid gap-6 border-t border-[#cbd9d8] pt-5 sm:grid-cols-2">
         <Rating label="Time" value={score.time} reason={score.timeReason} />
         <Rating label="Cost" value={score.cost} reason={score.costReason} />
       </div>
@@ -55,13 +55,13 @@ function Email({ initial }: { initial: string }) {
     catch { setNote("Copy failed. Select the text and copy it."); }
   }
   return (
-    <div className="rounded border border-[#e8e4dc] bg-white p-4">
+    <div className="glass-panel rounded-2xl p-4">
       <p className="mb-2 text-sm"><strong>Subject:</strong> {EMAIL_SUBJECT}</p>
       <textarea aria-label="Email to client" value={text} rows={16} onChange={(e) => { setText(e.target.value); setNote(""); }}
-        className="w-full rounded border border-[#e8e4dc] p-3 leading-7" />
+        className="glass-input w-full rounded-xl p-3 leading-7" />
       <div className="mt-2 flex flex-wrap items-center gap-4">
-        <button onClick={copy} className="rounded bg-[#17232d] px-4 py-2 font-semibold text-white">Copy email</button>
-        <a href={gmail} target="_blank" rel="noreferrer" className="underline">Open in Gmail</a>
+        <button onClick={copy} className="glass-button rounded-full px-4 py-2 font-semibold">Copy email</button>
+        <a href={gmail} target="_blank" rel="noreferrer" className="glass-button-secondary rounded-full px-4 py-2 text-sm font-semibold">Open in Gmail</a>
         <span role="status" className="text-sm">{note}</span>
       </div>
     </div>
@@ -84,15 +84,15 @@ export function FeasibilityCheck({ report, busy, canReply, onContinue, onReply }
       ) : (
         <div>
           <h2 className="text-3xl font-bold">No feasibility score yet</h2>
-          <p className="mt-2 text-gray-600">{open.length} of {QUESTIONS.length} questions could not be answered from the request.</p>
+          <p className="mt-2 text-[#526d73]">{open.length} of {QUESTIONS.length} questions could not be answered from the request.</p>
           {(["cost", "time"] as const).map((group) => open.some((r) => r.group === group) && (
             <div key={group} className="mt-4">
               <h3 className="font-bold capitalize">{group} feasibility</h3>
               <ul className="mt-2 space-y-2">
                 {open.filter((r) => r.group === group).map((r) => (
-                  <li key={r.ask} className="rounded bg-amber-100 p-3">
+                  <li key={r.ask} className="glass-highlight rounded-xl p-3">
                     {r.ask}
-                    {r.answer && <span className="mt-1 block text-sm text-gray-600">{r.answer}</span>}
+                    {r.answer && <span className="mt-1 block text-sm text-[#526d73]">{r.answer}</span>}
                   </li>
                 ))}
               </ul>
@@ -102,14 +102,14 @@ export function FeasibilityCheck({ report, busy, canReply, onContinue, onReply }
       )}
 
       {answered.length > 0 && (
-        <details className="rounded border border-[#e8e4dc] bg-white p-4">
+        <details className="glass-panel rounded-2xl p-4">
           <summary className="cursor-pointer font-semibold">Answered by the client ({answered.length})</summary>
           <ul className="mt-3 space-y-3">
             {answered.map((r) => (
               <li key={r.ask}>
                 <p className="font-semibold">{r.ask}</p>
                 <p>{r.answer}</p>
-                <p className="font-serif italic text-gray-600">“{r.quote}”</p>
+                <p className="font-serif italic text-[#526d73]">&ldquo;{r.quote}&rdquo;</p>
               </li>
             ))}
           </ul>
@@ -118,11 +118,11 @@ export function FeasibilityCheck({ report, busy, canReply, onContinue, onReply }
 
       <div className="flex flex-wrap gap-3">
         <button disabled={busy} onClick={onContinue}
-          className={`rounded px-5 py-2.5 font-semibold ${report.score ? "bg-[#17232d] text-white" : "border border-[#17232d]"}`}>
+          className={`${report.score ? "glass-button" : "glass-button-secondary"} rounded-full px-5 py-2.5 font-semibold`}>
           {report.score ? "Continue to brief" : "Proceed without a score"}
         </button>
         {!report.score && (
-          <button onClick={() => setShowEmail(true)} className="rounded bg-[#17232d] px-5 py-2.5 font-semibold text-white">
+          <button onClick={() => setShowEmail(true)} className="glass-button rounded-full px-5 py-2.5 font-semibold">
             Generate email to client
           </button>
         )}
@@ -135,11 +135,11 @@ export function FeasibilityCheck({ report, busy, canReply, onContinue, onReply }
           <label className="block font-semibold">
             Client replied? Paste it here to check again
             <textarea value={reply} onChange={(e) => setReply(e.target.value)} maxLength={MAX_CHARS} rows={5}
-              className="mt-2 w-full rounded border border-[#e8e4dc] bg-white p-3 font-serif font-normal" />
+              className="glass-input mt-2 w-full rounded-xl p-3 font-serif font-normal" />
           </label>
           <button disabled={busy || !reply.trim()} onClick={() => onReply(reply.trim())}
-            className="mt-2 rounded border border-[#17232d] px-4 py-2 font-semibold">
-            {busy ? "Working…" : "Check again"}
+            className="glass-button-secondary mt-2 rounded-full px-4 py-2 font-semibold">
+            {busy ? "Working..." : "Check again"}
           </button>
         </div>
       )}

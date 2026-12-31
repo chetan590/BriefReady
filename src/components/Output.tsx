@@ -14,15 +14,15 @@ export function Output({ label, generated, draft, onDraft }: {
   return (
     <div className="p-4">
       <textarea aria-label={label} value={value} onChange={(e) => onDraft(e.target.value)} rows={22}
-        className="w-full rounded border border-[#e8e4dc] p-3 font-serif leading-7" />
+        className="glass-input w-full rounded-2xl p-3 font-serif leading-7" />
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button onClick={copy} className="rounded bg-[#17232d] px-4 py-2 font-semibold text-white">Copy {label.toLowerCase()}</button>
+        <button onClick={copy} className="glass-button rounded-full px-4 py-2 font-semibold">Copy {label.toLowerCase()}</button>
         {draft !== undefined && (
-          <button onClick={() => onDraft(undefined)} className="underline text-gray-600">Discard my edits and rebuild</button>
+          <button onClick={() => onDraft(undefined)} className="glass-button-secondary rounded-full px-4 py-2 text-sm font-semibold">Discard my edits and rebuild</button>
         )}
         <span role="status" className="text-sm">{note}</span>
       </div>
-      {draft !== undefined && <p className="mt-2 text-sm text-gray-600">You edited this text, so changes to items no longer update it.</p>}
+      {draft !== undefined && <p className="mt-2 text-sm text-[#526d73]">You edited this text, so changes to items no longer update it.</p>}
     </div>
   );
 }

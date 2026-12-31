@@ -48,3 +48,17 @@ export async function saveSession(
     return { sessionId, storageWarning: "MongoDB could not save this check. You can continue and try again." };
   }
 }
+
+export async function getSessions(sessionIds: string[]) {
+  try {
+    const collection = await sessions();
+    if (!collection || sessionIds.length === 0) return [];
+    return await collection
+      .find({ _id: { $in: sessionIds } })
+      .sort({ updatedAt: -1 })
+      .project({ sources: 1, analysis: 1, feasibility: 1, updatedAt: 1 })
+      .toArray();
+  } catch {
+    return null;
+  }
+}

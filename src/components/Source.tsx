@@ -20,7 +20,7 @@ export function Source({ text, items, active, onPick }: {
         const pick = here.find((s) => s.item.id === active)?.item ?? here.find((s) => s.item.status === "unclear")?.item ?? here[0].item;
         return (
           <button key={from} onClick={() => onPick(pick.id)} title={pick.topic}
-            className={`inline text-left box-decoration-clone ${pick.status === "confirmed" ? "bg-emerald-100" : "bg-amber-200"} ${pick.id === active ? "ring-2 ring-[#17232d]" : ""}`}>
+            className={`glass-highlight inline text-left box-decoration-clone ${pick.status === "confirmed" ? "text-[#123640]" : "text-[#68400d]"} ${pick.id === active ? "ring-2 ring-[#123640]" : ""}`}>
             {part}
           </button>
         );
