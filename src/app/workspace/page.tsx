@@ -4,23 +4,32 @@ import { Navbar } from "@/components/Navbar";
 import { FeasibilityCheck, ScoreCard } from "@/components/Feasibility";
 import { ItemRow } from "@/components/ItemRow";
 import { Output } from "@/components/Output";
+import { SampleDialog } from "@/components/SampleDialog";
 import { Source } from "@/components/Source";
+import { VoiceInput } from "@/components/VoiceInput";
 import type { Report } from "@/lib/feasibility";
 import { toBrief, toChecklist, toQuestions } from "@/lib/export";
 import { MAX_CHARS, STATUSES, type Analysis, type Item, type Status } from "@/lib/types";
 import { merge } from "@/lib/verify";
 
-const SAMPLE = "Hi! Can you build a modern website for our bakery quickly? We want a menu page and a contact form. We'll send the photos next week.";
 const TABS = ["Review", "Brief", "Checklist", "Questions"] as const;
 type Tab = (typeof TABS)[number];
 type Saved = { sources: string[]; result: Analysis; drafts: Partial<Record<Tab, string>>; report?: Report; sessionId?: string };
 type Check = { sources: string[]; report: Report; sessionId?: string };
+const addTranscript = (current: string, text: string) => (current.trim() ? `${current.trimEnd()}\n\n${text}` : text);
 type SavedBrief = { id: string; title: string; updatedAt: string; sources: string[]; analysis: Analysis; feasibility?: Report };
 const KEY = "briefready:v1";
 const SAVED_IDS_KEY = "briefready:sessions:v1";
 
+// Typing is capped by maxLength, but a long transcript can go over.
+function TooLong({ text }: { text: string }) {
+  if (text.length <= MAX_CHARS) return null;
+  return <p role="alert" className="mt-2 text-sm font-semibold text-[#68400d]">This is {text.length - MAX_CHARS} characters over the {MAX_CHARS} limit. Shorten it to continue.</p>;
+}
+
 export default function Page() {
   const [input, setInput] = useState("");
+  const [sampleOpen, setSampleOpen] = useState(false);
   const [reply, setReply] = useState("");
   const [saved, setSaved] = useState<Saved | null>(null);
   const [tab, setTab] = useState<Tab>("Review");
@@ -28,6 +37,7 @@ export default function Page() {
   const [active, setActive] = useState<string | null>(null);
   const [check, setCheck] = useState<Check | null>(null);
   const [busy, setBusy] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [savedBriefs, setSavedBriefs] = useState<SavedBrief[]>([]);
@@ -184,16 +194,18 @@ export default function Page() {
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={MAX_CHARS}
                 rows={5}
-                placeholder="Paste the email or chat message here"
+                placeholder="Paste the email or chat message here, or add a voice recording"
                 className="glass-input min-h-[180px] max-h-[45vh] w-full resize-none rounded-2xl p-4 font-serif text-lg leading-7"
               />
+              <VoiceInput disabled={busy} onBusyChange={setVoiceBusy} onText={(t) => setInput((v) => addTranscript(v, t))} />
+              <TooLong text={input} />
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button disabled={busy || !input.trim()} onClick={() => assess([input.trim()])}
+                <button disabled={busy || voiceBusy || !input.trim() || input.length > MAX_CHARS} onClick={() => assess([input.trim()])}
                   className="glass-button rounded-full px-5 py-3 font-semibold">{busy ? "Checking request..." : "Check this request"}</button>
-                <button onClick={() => setInput(SAMPLE)} className="glass-button-secondary rounded-full px-4 py-3 text-sm font-semibold">Use a sample request</button>
+                <button type="button" aria-haspopup="dialog" onClick={() => setSampleOpen(true)} className="glass-button-secondary rounded-full px-4 py-3 text-sm font-semibold">Use a sample request</button>
               </div>
             </div>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#526d73]">Requests are analyzed by Gemini or Groq. Your latest brief is saved in this browser and may also be stored in the configured workspace database.</p>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#526d73]">Audio is transcribed on your device and is not uploaded. The text of your request is analyzed by Gemini or Groq. Your latest brief is saved in this browser and may also be stored in the configured workspace database.</p>
           </div>
 
           <aside className="glass-panel rounded-3xl p-6 sm:p-8" aria-label="Sample result">
@@ -231,7 +243,9 @@ export default function Page() {
               <textarea value={reply} onChange={(e) => setReply(e.target.value)} maxLength={MAX_CHARS} rows={3}
                 className="glass-input mt-1 w-full rounded-xl p-2 font-serif font-normal" />
             </label>
-            <button disabled={busy || !reply.trim() || saved.sources.length >= 8} onClick={() => run([...saved.sources, reply.trim()], undefined, saved.sessionId)}
+            <VoiceInput disabled={busy || saved.sources.length >= 8} onBusyChange={setVoiceBusy} onText={(t) => setReply((v) => addTranscript(v, t))} />
+            <TooLong text={reply} />
+            <button disabled={busy || voiceBusy || !reply.trim() || reply.length > MAX_CHARS || saved.sources.length >= 8} onClick={() => run([...saved.sources, reply.trim()], undefined, saved.sessionId)}
               className="glass-button-secondary mt-2 rounded-full px-4 py-1.5 font-semibold">{busy ? "Updating..." : "Update brief"}</button>
             <p className="mt-2 text-sm text-[#526d73]">Items you edited are kept. Edits to the brief, checklist and question text are rebuilt.</p>
           </aside>
@@ -271,6 +285,7 @@ export default function Page() {
         </>
       )}
       </div>
+      <SampleDialog open={sampleOpen} onClose={() => setSampleOpen(false)} onSelect={setInput} />
     </main>
   );
 }
