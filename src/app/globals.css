@@ -39,7 +39,6 @@ body {
 .glass-page {
   background-color: var(--parchment);
   background-image: radial-gradient(ellipse at 12% 8%, rgba(255, 255, 255, .58), transparent 38rem), radial-gradient(ellipse at 92% 42%, rgba(130, 192, 204, .14), transparent 42rem);
-  background-attachment: fixed;
 }
 
 ::selection { background: var(--amber-glow); color: #123640; }
@@ -58,18 +57,18 @@ textarea::placeholder { color: #678188; }
 
 .glass-panel {
   border: 1px solid rgba(255, 255, 255, .6);
-  background: linear-gradient(145deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .34) 58%, rgba(130, 192, 204, .12));
+  background: linear-gradient(145deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .42) 58%, rgba(130, 192, 204, .14));
   box-shadow: 0 18px 38px rgba(18, 54, 64, .08), inset 0 1px 0 rgba(255, 255, 255, .82), inset 0 -1px 0 rgba(22, 105, 122, .08);
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
 }
 
 .glass-panel-dark {
   border: 1px solid rgba(255, 255, 255, .22);
   background: linear-gradient(145deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .07) 58%, rgba(8, 61, 73, .18));
   box-shadow: 0 16px 32px rgba(8, 50, 60, .14), inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 -1px 0 rgba(255, 255, 255, .06);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
 }
 
 .glass-button,
@@ -80,8 +79,8 @@ textarea::placeholder { color: #678188; }
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(255, 255, 255, .56);
-  backdrop-filter: blur(16px) saturate(165%);
-  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: blur(8px) saturate(145%);
+  -webkit-backdrop-filter: blur(8px) saturate(145%);
   box-shadow: 0 8px 20px rgba(18, 54, 64, .16), inset 0 1px 0 rgba(255, 255, 255, .62), inset 0 -1px 0 rgba(255, 255, 255, .12);
   transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
 }
@@ -153,6 +152,91 @@ textarea::placeholder { color: #678188; }
   text-decoration-color: var(--amber-glow);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
+}
+
+/* Rotating BorderBeam glow effect inspired by libraries.dev/beam */
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+
+.beam-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 0;
+  color: #ffffff;
+  background: linear-gradient(155deg, #133c48 0%, #0d262e 55%, #081a20 100%);
+  box-shadow: 0 12px 28px -10px rgba(13, 38, 46, 0.55);
+  animation: beam-spin 2.4s linear infinite;
+  transition: transform 180ms ease, box-shadow 220ms ease, filter 220ms ease;
+}
+
+.beam-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 34px -10px rgba(13, 38, 46, 0.65);
+}
+
+.beam-btn:active {
+  transform: scale(0.98);
+}
+
+/* Soft high-contrast pastel inner-edge glow sweeping inside the button */
+.beam-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+  filter: blur(10px);
+  background:
+    radial-gradient(ellipse 76px 40px at 30% 10%, rgba(253, 230, 138, 0.78), transparent),
+    radial-gradient(ellipse 72px 40px at 14% 14%, rgba(165, 243, 252, 0.85), transparent),
+    radial-gradient(ellipse 56px 56px at 8% 65%, rgba(153, 246, 228, 0.8), transparent),
+    radial-gradient(ellipse 125px 38px at 72% 90%, rgba(186, 230, 253, 0.82), transparent),
+    radial-gradient(ellipse 84px 36px at 88% 16%, rgba(254, 215, 170, 0.78), transparent),
+    radial-gradient(ellipse 60px 48px at 92% 68%, rgba(224, 242, 254, 0.8), transparent);
+  -webkit-mask-image: conic-gradient(
+    from var(--beam-angle),
+    transparent 0%, transparent 20%,
+    rgba(255, 255, 255, 0.2) 30%, rgba(255, 255, 255, 0.62) 42%,
+    white 54%, white 82%,
+    rgba(255, 255, 255, 0.55) 89%, rgba(255, 255, 255, 0.18) 95%,
+    transparent 100%
+  );
+  mask-image: conic-gradient(
+    from var(--beam-angle),
+    transparent 0%, transparent 20%,
+    rgba(255, 255, 255, 0.2) 30%, rgba(255, 255, 255, 0.62) 42%,
+    white 54%, white 82%,
+    rgba(255, 255, 255, 0.55) 89%, rgba(255, 255, 255, 0.18) 95%,
+    transparent 100%
+  );
+  opacity: 0.9;
+  transition: opacity 220ms ease;
+}
+
+.beam-btn:hover::before {
+  opacity: 1;
+}
+
+.beam-btn-label {
+  position: relative;
+  z-index: 4;
+}
+
+@keyframes beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
 }
 
 @keyframes hero-demo-enter {

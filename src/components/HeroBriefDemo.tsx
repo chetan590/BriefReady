@@ -23,7 +23,7 @@ export default function HeroBriefDemo() {
 
   return (
     <div className="pointer-events-none relative z-10 mx-auto w-full max-w-[34rem] lg:absolute lg:left-0 lg:top-[44px] lg:mx-0 lg:w-[78%] lg:max-w-none">
-      <div className="rounded-[1.4rem] border border-white/80 bg-[#fbfaf8]/95 p-4 text-[#123640] shadow-[0_24px_60px_-22px_rgba(9,35,42,0.55)] backdrop-blur-xl sm:rounded-[1.7rem] sm:p-6 md:p-7">
+      <div className="rounded-[1.4rem] border border-white/80 bg-[#fbfaf8]/[0.98] p-4 text-[#123640] shadow-[0_24px_60px_-22px_rgba(9,35,42,0.45)] sm:rounded-[1.7rem] sm:p-6 md:p-7">
         <div className="flex items-center justify-between gap-3 border-b border-[#cbd9d8] pb-3 sm:pb-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#526d73] sm:text-[11px]">
             {stage === 0 ? "Client prompt" : stage === 1 ? "Review request" : "Sample result"}

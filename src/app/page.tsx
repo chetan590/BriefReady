@@ -68,7 +68,7 @@ function CardDemo({ index, step }: { index: number; step: number }) {
   if (index === 0) {
     return (
       <div className="space-y-2">
-        <p className="rounded-2xl rounded-bl-sm border border-white/70 bg-white/75 px-3 py-2 text-xs text-[#123640] backdrop-blur-md">
+        <p className="rounded-2xl rounded-bl-sm border border-white/70 bg-white/90 px-3 py-2 text-xs text-[#123640]">
           <AmberPeriods text={'"Need a site for my bakery, with online orders, before Diwali."'} />
         </p>
         <div className="flex flex-wrap gap-1.5">
@@ -98,7 +98,7 @@ function CardDemo({ index, step }: { index: number; step: number }) {
         ].map(([label, status], i) => (
           <li
             key={label}
-            className={`flex justify-between rounded-lg border border-white/70 bg-white/75 px-3 py-1.5 text-xs font-medium text-[#123640] backdrop-blur-md transition duration-500 ${
+            className={`flex justify-between rounded-lg border border-white/70 bg-white/90 px-3 py-1.5 text-xs font-medium text-[#123640] transition duration-500 ${
               step % 4 === i ? "scale-105 shadow-lg" : "opacity-80"
             }`}
           >
@@ -152,7 +152,7 @@ function CardDemo({ index, step }: { index: number; step: number }) {
         {["When do you need it live?", "Who writes the content?", "What is your budget?"].map((question, i) => (
           <p
             key={question}
-            className={`ml-auto w-fit rounded-2xl rounded-br-sm border border-white/70 bg-white/75 px-3 py-2 text-[#123640] backdrop-blur-md transition duration-500 ${
+            className={`ml-auto w-fit rounded-2xl rounded-br-sm border border-white/70 bg-white/90 px-3 py-2 text-[#123640] transition duration-500 ${
               step % 5 > i ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
             }`}
           >
@@ -173,7 +173,7 @@ function CardDemo({ index, step }: { index: number; step: number }) {
         ].map(([risk, level], i) => (
           <li
             key={risk}
-            className={`flex justify-between rounded-lg border border-white/70 bg-white/75 px-3 py-2 text-xs font-medium text-[#123640] backdrop-blur-md transition duration-500 ${
+            className={`flex justify-between rounded-lg border border-white/70 bg-white/90 px-3 py-2 text-xs font-medium text-[#123640] transition duration-500 ${
               step % 3 === i ? "scale-105 shadow-lg" : "opacity-80"
             }`}
           >
@@ -207,7 +207,7 @@ function CardDemo({ index, step }: { index: number; step: number }) {
   }
 
   return (
-    <div className="space-y-2 rounded-2xl border border-white/70 bg-white/75 p-3 shadow-sm backdrop-blur-md">
+    <div className="space-y-2 rounded-2xl border border-white/70 bg-white/90 p-3 shadow-sm">
       {["Goals", "Scope", "Timeline", "Budget"].map((label, i) => (
         <div key={label} className="flex items-center gap-3">
           <span className="w-16 text-xs font-semibold text-[#123640]">{label}</span>
@@ -234,38 +234,57 @@ function FeatureCards() {
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const container = track?.parentElement;
+    if (!track || !container || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
     let frame = 0;
+    let resizeRaf = 0;
     let last = performance.now();
     let offset = 0;
+
+    // Cache layout metrics outside the 60fps animation loop to avoid layout thrashing
+    let setWidth = 0;
+    let half = 0;
+    let cardWidth = 0;
+    let flat = 0;
+    let gone = 1;
+    let slotOffsets: number[] = [];
+    let cardEls: HTMLElement[] = [];
+
+    const measure = () => {
+      const cards = Array.from(track.children) as HTMLElement[];
+      if (cards.length <= features.length) return;
+      const baseLeft = cards[0].offsetLeft;
+      setWidth = cards[features.length].offsetLeft - baseLeft;
+      half = container.clientWidth / 2;
+      cardWidth = cards[0].offsetWidth;
+      const cardStep = cards[1].offsetLeft - baseLeft;
+      flat = Math.max(cardStep * 0.3, half - cardStep);
+      gone = Math.max(flat + 1, half + cardWidth / 2);
+      slotOffsets = cards.map((slot) => slot.offsetLeft - baseLeft + cardWidth / 2);
+      cardEls = cards.map((slot) => slot.firstElementChild as HTMLElement);
+    };
+
+    measure();
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(measure);
+    });
+    ro.observe(container);
 
     const tick = (now: number) => {
       const elapsed = Math.min((now - last) / 1000, 0.05);
       last = now;
-      const cards = track.children as HTMLCollectionOf<HTMLElement>;
-      const setWidth = cards[features.length].offsetLeft - cards[0].offsetLeft;
+
       if (setWidth > 0) {
         offset = (offset + CRUISE_SPEED * elapsed) % setWidth;
         track.style.transform = `translate3d(${-offset}px, 0, 0)`;
 
-        const half = track.parentElement!.clientWidth / 2;
-        const cardWidth = cards[0].offsetWidth;
-        const cardStep = cards[1].offsetLeft - cards[0].offsetLeft;
-        const flat = Math.max(cardStep * 0.3, half - cardStep);
-        const gone = half + cardWidth / 2;
-
-        for (const slot of cards) {
-          const card = slot.firstElementChild as HTMLElement;
-          const fromCentre = slot.offsetLeft - cards[0].offsetLeft + cardWidth / 2 - offset - half;
+        for (let i = 0; i < cardEls.length; i++) {
+          const fromCentre = slotOffsets[i] - offset - half;
           const t = Math.min(1, Math.max(0, (Math.abs(fromCentre) - flat) / (gone - flat)));
           const side = Math.sign(fromCentre);
-          const left = fromCentre - cardWidth / 2 + half;
-
-          card.style.backgroundImage =
-            "linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.03) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,0.08)), " +
-            "linear-gradient(to right, rgba(15,42,51,0.78), rgba(15,42,51,0.96) 50%, rgba(15,42,51,0.78))";
-          card.style.backgroundSize = `100% 100%, ${half * 2}px 100%`;
-          card.style.backgroundPosition = `0 0, ${-left}px 0`;
+          const card = cardEls[i];
           card.style.transformOrigin = side < 0 ? "right center" : "left center";
           card.style.transform = `perspective(900px) rotateY(${side * t * EDGE_TILT}deg) scale(${1 - t * EDGE_SHRINK})`;
         }
@@ -274,7 +293,11 @@ function FeatureCards() {
     };
 
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(resizeRaf);
+      ro.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -296,7 +319,7 @@ function FeatureCards() {
                 aria-hidden={copy !== 0}
                 className="flex w-64 shrink-0"
               >
-                <div className="flex min-h-[24rem] w-full flex-col rounded-3xl border border-white/40 bg-[#0f2a33] p-4 text-white shadow-[0_24px_40px_-22px_rgba(18,54,64,0.75),inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_1px_rgba(255,255,255,0.25),inset_0_0_22px_rgba(255,255,255,0.14)] backdrop-blur-xl backdrop-saturate-150">
+                <div className="flex min-h-[24rem] w-full flex-col rounded-3xl border border-white/35 bg-[#0f2a33] bg-[linear-gradient(160deg,rgba(255,255,255,0.18),rgba(255,255,255,0.02)_42%,rgba(255,255,255,0)_72%,rgba(255,255,255,0.07))] p-4 text-white shadow-[0_24px_40px_-22px_rgba(18,54,64,0.75),inset_0_1px_1px_rgba(255,255,255,0.55),inset_0_-1px_1px_rgba(255,255,255,0.2)]">
                   {/* Icon and title on one line */}
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)]">
@@ -352,9 +375,9 @@ export default function Home() {
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
             <a
               href="/workspace"
-              className="glass-button rounded-full px-8 py-4 font-medium"
+              className="beam-btn rounded-full px-8 py-4 font-medium"
             >
-              Create a project brief -
+              <span className="beam-btn-label">Create a project brief -</span>
             </a>
 
             <a
