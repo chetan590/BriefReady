@@ -139,7 +139,7 @@ export function Navbar({
             alt="BriefReady"
             width={2294}
             height={448}
-            className="block h-5 w-auto md:h-7"
+            className={`block h-5 w-auto md:h-7 ${overDark ? "brightness-0 invert" : ""}`}
             priority
           />
         </Link>

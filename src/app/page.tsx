@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Navbar } from "@/components/Navbar";
+import SphereField from "@/components/SphereField";
+import HeroBriefDemo from "@/components/HeroBriefDemo";
+import AmberPeriods from "@/components/AmberPeriods";
 
 const features = [
   {
@@ -66,7 +69,7 @@ function CardDemo({ index, step }: { index: number; step: number }) {
     return (
       <div className="space-y-2">
         <p className="rounded-2xl rounded-bl-sm border border-white/70 bg-white/75 px-3 py-2 text-xs text-[#123640] backdrop-blur-md">
-          &quot;Need a site for my bakery, with online orders, before Diwali.&quot;
+          <AmberPeriods text={'"Need a site for my bakery, with online orders, before Diwali."'} />
         </p>
         <div className="flex flex-wrap gap-1.5">
           {["Bakery website", "Online orders", "Before Diwali"].map((tag, i) => (
@@ -260,7 +263,7 @@ function FeatureCards() {
 
           card.style.backgroundImage =
             "linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.03) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,0.08)), " +
-            "linear-gradient(to right, rgba(22,105,122,0.78), rgba(22,105,122,0.96) 50%, rgba(22,105,122,0.78))";
+            "linear-gradient(to right, rgba(15,42,51,0.78), rgba(15,42,51,0.96) 50%, rgba(15,42,51,0.78))";
           card.style.backgroundSize = `100% 100%, ${half * 2}px 100%`;
           card.style.backgroundPosition = `0 0, ${-left}px 0`;
           card.style.transformOrigin = side < 0 ? "right center" : "left center";
@@ -293,7 +296,7 @@ function FeatureCards() {
                 aria-hidden={copy !== 0}
                 className="flex w-64 shrink-0"
               >
-                <div className="flex min-h-[24rem] w-full flex-col rounded-3xl border border-white/40 bg-[#16697a] p-4 text-white shadow-[0_24px_40px_-22px_rgba(18,54,64,0.75),inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_1px_rgba(255,255,255,0.25),inset_0_0_22px_rgba(255,255,255,0.14)] backdrop-blur-xl backdrop-saturate-150">
+                <div className="flex min-h-[24rem] w-full flex-col rounded-3xl border border-white/40 bg-[#0f2a33] p-4 text-white shadow-[0_24px_40px_-22px_rgba(18,54,64,0.75),inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_1px_rgba(255,255,255,0.25),inset_0_0_22px_rgba(255,255,255,0.14)] backdrop-blur-xl backdrop-saturate-150">
                   {/* Icon and title on one line */}
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)]">
@@ -304,7 +307,7 @@ function FeatureCards() {
                     <h3 className="text-base font-semibold leading-snug">{feature.title}</h3>
                   </div>
 
-                  <p className="mt-3 text-[13px] leading-normal text-white/90">{feature.description}</p>
+          <p className="mt-3 text-[13px] leading-normal text-white/90"><AmberPeriods text={feature.description} /></p>
 
                   <div className="mt-auto flex h-36 flex-col justify-end pt-2">
                     <CardDemo index={index} step={step} />
@@ -325,7 +328,7 @@ export default function Home() {
       <Navbar />
 
       {/* HERO */}
-      <section className="relative mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center px-6 py-24 text-center">
+      <section className="relative mx-auto grid min-h-[calc(100svh-4rem)] w-full max-w-[1600px] items-center gap-10 px-6 pb-8 pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-[4vw]">
         {/* Soft background light blobs so the glass navbar has color to refract */}
         <div
           aria-hidden="true"
@@ -336,62 +339,67 @@ export default function Home() {
           className="pointer-events-none absolute right-1/4 top-4 -z-10 h-64 w-64 rounded-full bg-[#ffa62b]/25 blur-3xl"
         />
 
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.1] tracking-tight md:text-7xl">
-          Turn vague ideas into
-          <span className="block text-[#16697a]">clear plans<span className="text-[#ffa62b]">.</span></span>
-        </h1>
+        <div className="relative z-10 mx-auto w-full max-w-2xl text-center lg:mx-0 lg:text-left">
+          <h1 className="text-5xl font-semibold leading-[1.08] tracking-tight sm:text-6xl md:text-7xl">
+            Turn vague ideas into
+            <span className="block text-[#16697a]">clear plans<span className="text-[#ffa62b]">.</span></span>
+          </h1>
 
-        <p className="mt-8 max-w-2xl text-lg leading-relaxed text-[#526d73] md:text-xl">
-          Every great website starts with a great brief. BriefReady helps
-          freelancers transform unclear client requests into structured,
-          actionable project plans.
-        </p>
+          <p className="mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-[#526d73] md:text-xl lg:mx-0">
+            <AmberPeriods text="Every great website starts with a great brief. BriefReady helps freelancers transform unclear client requests into structured, actionable project plans." />
+          </p>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <a
-            href="/workspace"
-            className="glass-button rounded-full px-8 py-4 font-medium"
-          >
-            Create a project brief -
-          </a>
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
+            <a
+              href="/workspace"
+              className="glass-button rounded-full px-8 py-4 font-medium"
+            >
+              Create a project brief -
+            </a>
 
-          <a
-            href="#how-it-works"
-            className="glass-button-secondary rounded-full px-8 py-4 font-medium"
-          >
-            See how it works
-          </a>
+            <a
+              href="#how-it-works"
+              className="glass-button-secondary rounded-full px-8 py-4 font-medium"
+            >
+              See how it works
+            </a>
+          </div>
+
+          <p className="mt-10 text-xs font-medium uppercase tracking-widest text-[#688087]">
+            Less ambiguity. Better planning. Stronger projects.
+          </p>
         </div>
 
-        <p className="mt-16 text-xs font-medium uppercase tracking-widest text-[#688087]">
-          Less ambiguity. Better planning. Stronger projects.
-        </p>
+        <div className="relative mx-auto mt-6 w-full lg:mx-0 lg:h-[600px]">
+          <HeroBriefDemo />
+          <div className="relative mt-4 h-[280px] w-full lg:w-auto overflow-hidden rounded-2xl border border-white/70 bg-[#0f2a33] shadow-[0_28px_70px_-32px_rgba(18,54,64,0.48)] lg:absolute lg:left-[14%] lg:right-0 lg:top-[100px] lg:mt-0 lg:h-[440px]">
+            <SphereField />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/15" />
+          </div>
+        </div>
       </section>
 
       {/* ABOUT */}
-      <section id="about" className="scroll-mt-24 flex min-h-screen items-center border-y border-[#cbd9d8] bg-[#e2eceb] px-6 py-28">
+      <section id="about" className="flex min-h-[100svh] items-center border-y border-[#cbd9d8] bg-[#e2eceb] px-6 py-24">
         <div className="mx-auto grid w-full max-w-[1600px] gap-12 lg:gap-24 md:grid-cols-2 md:items-center">
 
           <div>
             <h2 className="text-4xl font-semibold leading-tight md:text-5xl">
-              &quot;I just need a simple website.&quot;
+              <AmberPeriods text={'"I just need a simple website."'} />
             </h2>
 
             <p className="mt-6 text-lg leading-relaxed text-[#526d73]">
-              Sounds simple enough. Until you start asking questions.
-              How many pages? What functionality? Who provides the content?
-              What&apos;s the deadline? What does the client actually expect?
+              <AmberPeriods text="Sounds simple enough. Until you start asking questions. How many pages? What functionality? Who provides the content? What's the deadline? What does the client actually expect?" />
             </p>
 
             <p className="mt-5 text-lg leading-relaxed text-[#526d73]">
-              A vague request can quickly turn into an unclear project,
-              unexpected work and misaligned expectations.
+              <AmberPeriods text="A vague request can quickly turn into an unclear project, unexpected work and misaligned expectations." />
             </p>
           </div>
 
           <div className="glass-panel rounded-3xl p-8 md:p-10">
             <div className="flex items-center justify-between gap-4">
-              <h3 className="text-3xl font-semibold">Clarity before code.</h3>
+              <h3 className="text-3xl font-semibold"><AmberPeriods text="Clarity before code." /></h3>
               <Image
                 src="/brand/briefready-symbol-depth.png"
                 alt="BriefReady pen nib mark"
@@ -402,9 +410,7 @@ export default function Home() {
             </div>
 
             <p className="mt-5 leading-relaxed text-[#526d73]">
-              BriefReady analyses the request, identifies missing information,
-              evaluates potential challenges and helps you create a project
-              brief before development even begins.
+              <AmberPeriods text="BriefReady analyses the request, identifies missing information, evaluates potential challenges and helps you create a project brief before development even begins." />
             </p>
 
             <div className="mt-8 space-y-4">
@@ -415,8 +421,10 @@ export default function Home() {
                 "Create an actionable project plan",
               ].map((item) => (
                 <div key={item} className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#fff1d9] text-sm text-[#16697a]">
-                    OK
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ffb857] text-sm text-[#16697a]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+                      <path d="m5 12 4 4L19 6" />
+                    </svg>
                   </span>
                   <span className="text-sm font-medium">{item}</span>
                 </div>
@@ -428,16 +436,15 @@ export default function Home() {
       </section>
 
       {/* FEATURES */}
-      <section id="features" className="scroll-mt-24 mx-auto flex min-h-screen w-full max-w-[1600px] flex-col justify-center px-6 pb-6 pt-28">
+      <section id="features" className="mx-auto flex min-h-[100svh] w-full max-w-[1600px] flex-col justify-center px-6 pb-6 pt-24">
 
         <div className="max-w-2xl">
           <h2 className="text-4xl font-semibold leading-tight md:text-5xl">
-            Everything you need to get a project off to the right start.
+            <AmberPeriods text="Everything you need to get a project off to the right start." />
           </h2>
 
           <p className="mt-6 text-lg leading-relaxed text-[#526d73]">
-            From the first client message to a structured project brief,
-            every step is designed to reduce uncertainty.
+            <AmberPeriods text="From the first client message to a structured project brief, every step is designed to reduce uncertainty." />
           </p>
         </div>
 
@@ -445,11 +452,11 @@ export default function Home() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how-it-works" className="scroll-mt-24 flex min-h-screen items-center bg-[#16697a] px-6 py-28 text-white">
+      <section id="how-it-works" className="flex min-h-[100svh] items-center bg-[#0f2a33] px-6 py-24 text-white">
 
         <div className="mx-auto w-full max-w-[1600px]">
           <h2 className="max-w-2xl text-4xl font-semibold leading-tight md:text-5xl">
-            From a client message to a project-ready brief.
+            <AmberPeriods text="From a client message to a project-ready brief." />
           </h2>
 
           <div className="mt-16 grid gap-12 md:grid-cols-3">
@@ -475,7 +482,7 @@ export default function Home() {
             ].map((step) => (
               <div key={step.number} className="border border-white/30 p-6">
                 <span className="text-sm font-semibold text-white">
-                  STEP {step.number}
+                  STEP <span className="text-[#ffa62b]">{step.number}</span>
                 </span>
 
                 <h3 className="mt-6 text-2xl font-semibold">
@@ -483,7 +490,7 @@ export default function Home() {
                 </h3>
 
                 <p className="mt-4 leading-relaxed text-white/85">
-                  {step.description}
+                  <AmberPeriods text={step.description} />
                 </p>
               </div>
             ))}
@@ -492,19 +499,18 @@ export default function Home() {
       </section>
 
       {/* FINAL CTA */}
-      <section className="px-6 py-28 text-center">
+      <section className="flex min-h-[100svh] flex-col justify-center px-6 py-24 text-center">
         <h2 className="mx-auto max-w-3xl text-4xl font-semibold leading-tight md:text-6xl">
-          Start your next project with a little more clarity.
+          <AmberPeriods text="Start your next project with a little more clarity." />
         </h2>
 
         <p className="mx-auto mt-6 max-w-xl text-lg text-[#526d73]">
-          Give your ideas some structure. Let BriefReady help you
-          figure out what comes next.
+          <AmberPeriods text="Give your ideas some structure. Let BriefReady help you figure out what comes next." />
         </p>
 
         <a
           href="/workspace"
-          className="glass-button mt-10 rounded-full px-9 py-4 font-medium"
+          className="glass-button mt-10 w-fit self-center rounded-full px-9 py-4 font-medium"
         >
           Get started with BriefReady -
         </a>
@@ -522,7 +528,7 @@ export default function Home() {
           />
 
           <p className="text-sm text-[#526d73]">
-            Clarity before code.
+            <AmberPeriods text="Clarity before code." />
           </p>
 
           <p className="text-xs text-[#688087]">
