@@ -1,17 +1,19 @@
 import { z } from "zod";
 
-export const CATEGORIES = ["deliverable", "feature", "content", "constraint", "date", "responsibility"] as const;
+export const CATEGORIES = ["goals", "audience", "design", "structure", "functionality", "content", "technical", "security"] as const;
 export const STATUSES = ["confirmed", "unclear", "missing"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Status = (typeof STATUSES)[number];
 
 export const CATEGORY_LABELS: Record<Category, string> = {
-  deliverable: "Deliverables",
-  feature: "Features",
+  goals: "Goals",
+  audience: "Audience",
+  design: "Design",
+  structure: "Pages and navigation",
+  functionality: "Functionality",
   content: "Content",
-  constraint: "Constraints",
-  date: "Dates",
-  responsibility: "Responsibilities",
+  technical: "Technical",
+  security: "Security and legal",
 };
 
 export const ModelItem = z.object({
@@ -24,7 +26,23 @@ export const ModelItem = z.object({
   question: z.string().default(""),
   priority: z.number().int().min(1).max(3).catch(2),
 });
-export const ModelOutput = z.object({ title: z.string(), items: z.array(ModelItem).max(60) });
+export const ModelOutput = z.object({
+  title: z.string(),
+  answers: z.array(z.object({
+    number: z.number(),
+    status: z.enum(STATUSES),
+    answer: z.string().default(""),
+    quote: z.string().default(""),
+    reason: z.string().default(""),
+  })),
+  vague: z.array(z.object({
+    category: z.enum(CATEGORIES),
+    phrase: z.string(),
+    question: z.string(),
+    meaning: z.string().default(""),
+    explainedBy: z.string().default(""),
+  })).default([]),
+});
 export type ModelItem = z.infer<typeof ModelItem>;
 
 export type Item = ModelItem & { id: string; edited?: boolean };

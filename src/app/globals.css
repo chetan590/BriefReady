@@ -254,3 +254,104 @@ textarea::placeholder { color: #678188; }
     transition-duration: .01ms !important;
   }
 }
+
+/* Thinking animation shown after "Continue to brief" */
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+.shimmer-text {
+  color: transparent;
+  background: linear-gradient(90deg, #4f7f89 40%, #bfe6ee 50%, #4f7f89 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(24px) scale(.98); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.thinking-pill { animation: rise-in 500ms ease-out 400ms backwards; }
+.reveal { animation: rise-in 700ms cubic-bezier(.2, .7, .2, 1) backwards; }
+.reveal-later { animation-delay: 150ms; }
+
+@keyframes score-grow {
+  from { max-width: 48rem; }
+  to { max-width: 100%; }
+}
+
+.score-grow { animation: score-grow 700ms ease-in-out backwards; }
+
+/* Review / Brief / Email switcher */
+.segmented {
+  position: relative;
+  display: flex;
+  width: 100%;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid rgba(22, 105, 122, .16);
+  border-radius: 12px;
+  background: rgba(22, 105, 122, .1);
+  box-shadow: inset 0 1px 3px rgba(18, 54, 64, .08);
+}
+
+.segmented-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  /* liquid glass: clear body, bright rim, a hint of teal pooled at the bottom */
+  background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .18) 48%, rgba(130, 192, 204, .34));
+  backdrop-filter: blur(6px) saturate(180%);
+  -webkit-backdrop-filter: blur(6px) saturate(180%);
+  box-shadow:
+    0 6px 16px rgba(18, 54, 64, .2),
+    0 1px 3px rgba(18, 54, 64, .14),
+    inset 0 1px 1px #fff,
+    inset 0 -1px 1px rgba(255, 255, 255, .9),
+    inset 2px 0 4px rgba(255, 255, 255, .75),
+    inset -2px 0 4px rgba(255, 255, 255, .75),
+    inset 0 -6px 10px rgba(22, 105, 122, .16),
+    0 0 0 1px rgba(22, 105, 122, .18);
+  transition: transform 380ms cubic-bezier(.3, 1.2, .4, 1), width 380ms cubic-bezier(.3, 1.2, .4, 1);
+}
+
+/* curved reflection across the top */
+.segmented-pill::before {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto;
+  height: 42%;
+  border-radius: 6px 6px 50% 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .1));
+}
+
+.segmented-tab {
+  position: relative; /* keeps the label above the pill */
+  flex: 1;
+  padding: .55rem .5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: color 220ms ease, background-color 180ms ease;
+}
+
+.segmented-tab:hover { background-color: rgba(255, 255, 255, .55); }
+.segmented-tab[aria-current="true"] { color: #0c4a57; background-color: transparent; }
+.segmented-tab:focus-visible { outline: 2px solid #16697a; outline-offset: 1px; }
+
+.tab-content { animation: tab-content-in 280ms ease both; }
+@keyframes tab-content-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented-pill, .segmented-tab { transition: none; }
+  .tab-content { animation: none; }
+}

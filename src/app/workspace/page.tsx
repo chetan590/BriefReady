@@ -1,25 +1,29 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Navbar } from "@/components/Navbar";
-import { FeasibilityCheck, ScoreCard } from "@/components/Feasibility";
-import { ItemRow } from "@/components/ItemRow";
+import { CollapsibleScore, FeasibilityCheck } from "@/components/Feasibility";
+import { ItemRow, STATUS_LABELS } from "@/components/ItemRow";
 import { Output } from "@/components/Output";
 import { SampleDialog } from "@/components/SampleDialog";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { Source } from "@/components/Source";
+import { Thinking } from "@/components/Thinking";
 import { VoiceInput } from "@/components/VoiceInput";
-import type { Report } from "@/lib/feasibility";
-import { toBrief, toChecklist, toQuestions } from "@/lib/export";
+import type { Answer, Report } from "@/lib/feasibility";
+import { BRIEF_SUBJECT, toBrief, toEmail } from "@/lib/export";
 import { MAX_CHARS, STATUSES, type Analysis, type Item, type Status } from "@/lib/types";
 import { merge } from "@/lib/verify";
 
-const TABS = ["Review", "Brief", "Checklist", "Questions"] as const;
+const TABS = ["Review", "Brief", "Email"] as const;
 type Tab = (typeof TABS)[number];
-type Saved = { sources: string[]; result: Analysis; drafts: Partial<Record<Tab, string>>; report?: Report; sessionId?: string };
+type Saved = { sources: string[]; result: Analysis; drafts: Partial<Record<Tab, string>>; report?: Report; answers?: Answer[]; sessionId?: string };
 type Check = { sources: string[]; report: Report; sessionId?: string };
 const addTranscript = (current: string, text: string) => (current.trim() ? `${current.trimEnd()}\n\n${text}` : text);
 type SavedBrief = { id: string; title: string; updatedAt: string; sources: string[]; analysis: Analysis; feasibility?: Report };
 const KEY = "briefready:v1";
 const SAVED_IDS_KEY = "briefready:sessions:v1";
+const THINKING_MS = 2600; // shortest time the thinking animation stays on screen
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Typing is capped by maxLength, but a long transcript can go over.
 function TooLong({ text }: { text: string }) {
@@ -36,6 +40,8 @@ export default function Page() {
   const [filter, setFilter] = useState<Status | "all">("all");
   const [active, setActive] = useState<string | null>(null);
   const [check, setCheck] = useState<Check | null>(null);
+  const [shrinkScore, setShrinkScore] = useState(false); // true right after "Continue to brief"
+  const [thinking, setThinking] = useState<"on" | "leaving" | null>(null);
   const [busy, setBusy] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [error, setError] = useState("");
@@ -106,7 +112,7 @@ export default function Page() {
     } finally { setBusy(false); }
   }
 
-  async function run(sources: string[], report?: Report, sessionId?: string) {
+  async function run(sources: string[], report?: Report, sessionId?: string, answers?: Answer[]) {
     setBusy(true); setError("");
     try {
       const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sources, sessionId }) });
@@ -130,6 +136,7 @@ export default function Page() {
         result: { title: data.title, items: prev ? merge(prev.result.items, data.items) : data.items },
         drafts: {},
         report, // a new client reply makes the old score out of date
+        answers: answers ?? prev?.answers ?? prev?.report?.answers, // but the answers are kept for the brief
         sessionId: data.sessionId,
       }));
       setError(data.storageWarning ?? "");
@@ -140,27 +147,38 @@ export default function Page() {
     } finally { setBusy(false); }
   }
 
+  async function continueToBrief(next: Check) {
+    setShrinkScore(true);
+    setThinking("on");
+    await Promise.all([
+      run(next.sources, next.report.score ? next.report : undefined, next.sessionId, next.report.answers),
+      wait(THINKING_MS),
+    ]);
+    setThinking("leaving");
+    await wait(300);
+    setThinking(null);
+  }
+
   const setItems = (fn: (items: Item[]) => Item[]) =>
     setSaved((s) => s && { ...s, result: { ...s.result, items: fn(s.result.items) } });
 
   function pick(id: string) {
     setActive(id); setTab("Review"); setFilter("all");
-    setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
-  }
-
-  function addItem() {
-    const id = `u${Date.now()}`;
-    setItems((items) => [{ id, category: "feature", status: "unclear", topic: "New item", text: "", quote: "", reason: "", question: "", priority: 2, edited: true }, ...items]);
-    setFilter("all");
+    setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      document.getElementById(`${id}-response`)?.focus({ preventScroll: true });
+    }, 0);
   }
 
   const items = saved?.result.items ?? [];
-  const generated = saved && { Brief: toBrief(saved.result), Checklist: toChecklist(saved.result), Questions: toQuestions(saved.result) };
-  const startNewRequest = () => { setSaved(null); setCheck(null); setInput(""); setError(""); };
+  const generated = saved && { Brief: toBrief(saved.result, saved.answers ?? saved.report?.answers), Email: toEmail(saved.result) };
+  const startNewRequest = () => { setThinking(null); setSaved(null); setCheck(null); setInput(""); setError(""); };
   const openSavedBrief = (id: string) => {
     const brief = savedBriefs.find((entry) => entry.id === id);
     if (!brief) return;
-    setSaved({ sources: brief.sources, result: brief.analysis, drafts: {}, report: brief.feasibility, sessionId: brief.id });
+    setShrinkScore(false);
+    setThinking(null);
+    setSaved({ sources: brief.sources, result: brief.analysis, drafts: {}, report: brief.feasibility, answers: brief.feasibility?.answers, sessionId: brief.id });
     setCheck(null);
     setInput("");
     setReply("");
@@ -170,18 +188,83 @@ export default function Page() {
     setError("");
   };
 
+  // The score shown in the bar above the brief (or above the thinking animation).
+  const score = saved ? saved.report?.score : thinking ? check?.report.score : undefined;
+
   return (
     <main className="glass-page min-h-screen text-[#123640] [color-scheme:light]">
       <Navbar variant="workspace" hasOpenRequest={!!(saved || check)} onStartNewRequest={startNewRequest} savedBriefs={savedBriefs} savedBriefsLoading={savedBriefsLoading} onOpenSavedBrief={openSavedBrief} />
-      <div className="mx-auto max-w-6xl px-4 pb-8 pt-24">
+      <div className={`mx-auto px-4 pb-8 pt-24 ${saved || thinking ? "max-w-[1300px]" : "max-w-6xl"}`}>
       {error && <p role="alert" className="glass-highlight mb-4 rounded-xl p-3">{error}</p>}
 
-      {!saved && check ? (
+      {thinking || saved ? (
+        <>
+          {score && (
+            <div className={`mb-6 ${shrinkScore ? "score-grow" : ""}`}>
+              <CollapsibleScore key={shrinkScore ? "new" : saved?.sessionId} score={score} startOpen={shrinkScore} />
+            </div>
+          )}
+          {thinking || !saved ? (
+            <Thinking leaving={thinking === "leaving"} />
+          ) : (
+          <div className="grid gap-6 lg:grid-cols-[3fr_2fr] items-start">
+            <aside className={`${shrinkScore ? "reveal" : ""} glass-panel rounded-2xl p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] overflow-auto`}>
+              <h2 className="font-bold mb-2">Original request</h2>
+              {saved.sources.map((s, n) => (
+                <div key={n} className={n ? "mt-4 border-t border-[#cbd9d8] pt-3" : ""}>
+                  {n > 0 && <p className="text-sm font-semibold">Client follow-up {n}</p>}
+                  <Source text={s} items={items} active={active} onPick={pick} />
+                </div>
+              ))}
+              <label className="mt-6 block text-sm font-semibold">
+                Client replied? Paste it here
+                <textarea value={reply} onChange={(e) => setReply(e.target.value)} maxLength={MAX_CHARS} rows={3}
+                  className="glass-input mt-1 w-full rounded-xl p-2 font-serif font-normal" />
+              </label>
+              <VoiceInput disabled={busy || saved.sources.length >= 8} onBusyChange={setVoiceBusy} onText={(t) => setReply((v) => addTranscript(v, t))} />
+              <TooLong text={reply} />
+              <button disabled={busy || voiceBusy || !reply.trim() || reply.length > MAX_CHARS || saved.sources.length >= 8} onClick={() => run([...saved.sources, reply.trim()], undefined, saved.sessionId)}
+                className="glass-button-secondary mt-2 rounded-full px-4 py-1.5 font-semibold">{busy ? "Updating..." : "Update brief"}</button>
+              <p className="mt-2 text-sm text-[#526d73]">Items you edited are kept. Edits to the brief and question text are rebuilt.</p>
+            </aside>
+
+            <section id="saved-brief" className={`${shrinkScore ? "reveal reveal-later" : ""} glass-panel rounded-2xl min-w-0 overflow-hidden`}>
+              <div className="flex border-b border-[#cbd9d8] p-2">
+                <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
+              </div>
+              <div key={tab} className="tab-content">
+              {tab === "Review" ? (
+                <>
+                  <div className="flex flex-wrap gap-2 p-3 border-b border-[#cbd9d8] text-sm">
+                    {(["all", ...STATUSES] as const).map((s) => (
+                      <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)}
+                        className={`${filter === s ? "glass-button" : "glass-button-secondary"} rounded-full px-3 py-1`}>
+                        {s === "all" ? "All" : STATUS_LABELS[s]} {s === "all" ? items.length : items.filter((i) => i.status === s).length}
+                      </button>
+                    ))}
+                  </div>
+                  <ul className="space-y-3 p-3">
+                    {items.filter((i) => filter === "all" || i.status === filter).map((i) => (
+                      <ItemRow key={`${i.id}-${i.status}-${i.text}`} item={i} onFocus={() => setActive(i.id)} onBlur={() => setActive(null)}
+                        onChange={(patch) => setItems((all) => all.map((x) => x.id === i.id ? { ...x, ...patch, edited: true } : x))} />
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <Output label={tab} pdf={tab === "Brief"} subject={tab === "Email" ? BRIEF_SUBJECT : undefined} generated={generated![tab]} draft={saved.drafts[tab]}
+                  onDraft={(v) => setSaved((s) => s && { ...s, drafts: { ...s.drafts, [tab]: v } })} />
+              )}
+              </div>
+            </section>
+          </div>
+          )}
+        </>
+      ) : check ? (
         <FeasibilityCheck key={check.sources.length} report={check.report} busy={busy}
           canReply={check.sources.length < 8}
-          onContinue={() => run(check.sources, check.report.score ? check.report : undefined, check.sessionId)}
+          onContinue={() => continueToBrief(check)}
           onReply={(text) => assess([...check.sources, text], check.sessionId)} />
-      ) : !saved ? (
+      ) : (
         <section className="grid items-start gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
           <div>
             <h2 className="max-w-2xl font-serif text-4xl leading-[1.08] md:text-[56px]">Know what the client asked for, and what they did not.</h2>
@@ -226,63 +309,6 @@ export default function Page() {
             </div>
           </aside>
         </section>
-      ) : (
-        <>
-        {saved.report?.score && <div className="mb-6"><ScoreCard score={saved.report.score} /></div>}
-        <div className="grid gap-6 lg:grid-cols-[2fr_3fr] items-start">
-          <aside className="glass-panel rounded-2xl p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] overflow-auto">
-            <h2 className="font-bold mb-2">Original request</h2>
-            {saved.sources.map((s, n) => (
-              <div key={n} className={n ? "mt-4 border-t border-[#cbd9d8] pt-3" : ""}>
-                {n > 0 && <p className="text-sm font-semibold">Client follow-up {n}</p>}
-                <Source text={s} items={items} active={active} onPick={pick} />
-              </div>
-            ))}
-            <label className="mt-6 block text-sm font-semibold">
-              Client replied? Paste it here
-              <textarea value={reply} onChange={(e) => setReply(e.target.value)} maxLength={MAX_CHARS} rows={3}
-                className="glass-input mt-1 w-full rounded-xl p-2 font-serif font-normal" />
-            </label>
-            <VoiceInput disabled={busy || saved.sources.length >= 8} onBusyChange={setVoiceBusy} onText={(t) => setReply((v) => addTranscript(v, t))} />
-            <TooLong text={reply} />
-            <button disabled={busy || voiceBusy || !reply.trim() || reply.length > MAX_CHARS || saved.sources.length >= 8} onClick={() => run([...saved.sources, reply.trim()], undefined, saved.sessionId)}
-              className="glass-button-secondary mt-2 rounded-full px-4 py-1.5 font-semibold">{busy ? "Updating..." : "Update brief"}</button>
-            <p className="mt-2 text-sm text-[#526d73]">Items you edited are kept. Edits to the brief, checklist and question text are rebuilt.</p>
-          </aside>
-
-          <section id="saved-brief" className="glass-panel rounded-2xl min-w-0 overflow-hidden">
-            <nav className="flex flex-wrap border-b border-[#cbd9d8]">
-              {TABS.map((t) => (
-                <button key={t} aria-current={tab === t} onClick={() => setTab(t)}
-                  className={`${tab === t ? "glass-button" : "glass-button-secondary"} mx-1 my-1 rounded-xl px-4 py-2 font-semibold`}>{t}</button>
-              ))}
-            </nav>
-            {tab === "Review" ? (
-              <>
-                <div className="flex flex-wrap gap-2 p-3 border-b border-[#cbd9d8] text-sm">
-                  {(["all", ...STATUSES] as const).map((s) => (
-                    <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)}
-                      className={`${filter === s ? "glass-button" : "glass-button-secondary"} rounded-full px-3 py-1 capitalize`}>
-                      {s} {s === "all" ? items.length : items.filter((i) => i.status === s).length}
-                    </button>
-                  ))}
-                  <button onClick={addItem} className="glass-button-secondary ml-auto rounded-full px-3 py-1 font-semibold">Add item</button>
-                </div>
-                <ul>
-                  {items.filter((i) => filter === "all" || i.status === filter).map((i) => (
-                    <ItemRow key={i.id} item={i} active={active === i.id} onFocus={() => setActive(i.id)}
-                      onChange={(patch) => setItems((all) => all.map((x) => x.id === i.id ? { ...x, ...patch, edited: true } : x))}
-                      onDelete={() => setItems((all) => all.filter((x) => x.id !== i.id))} />
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <Output key={tab} label={tab} generated={generated![tab]} draft={saved.drafts[tab]}
-                onDraft={(v) => setSaved((s) => s && { ...s, drafts: { ...s.drafts, [tab]: v } })} />
-            )}
-          </section>
-        </div>
-        </>
       )}
       </div>
       <SampleDialog open={sampleOpen} onClose={() => setSampleOpen(false)} onSelect={setInput} />

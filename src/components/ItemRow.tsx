@@ -1,40 +1,57 @@
-import { CATEGORIES, CATEGORY_LABELS, STATUSES, type Category, type Item, type Status } from "@/lib/types";
+import { useState } from "react";
+import { CATEGORY_LABELS, type Item, type Status } from "@/lib/types";
 
-const TONE: Record<Status, string> = { confirmed: "bg-[#82c0cc]/40 text-[#123640]", unclear: "bg-[#ffa62b]/35 text-[#68400d]", missing: "bg-[#16697a]/10 text-[#123640]" };
+export const STATUS_LABELS: Record<Status, string> = { confirmed: "Confirmed", unclear: "Unsure", missing: "Missing" };
 
-export function ItemRow({ item, active, onFocus, onChange, onDelete }: {
-  item: Item; active: boolean; onFocus: () => void;
-  onChange: (patch: Partial<Item>) => void; onDelete: () => void;
+// Green, yellow and red.
+const TONE: Record<Status, string> = {
+  confirmed: "bg-[#dcfce7] text-[#166534]",
+  unclear: "bg-[#fef3c7] text-[#854d0e]",
+  missing: "bg-[#fee2e2] text-[#991b1b]",
+};
+
+export function ItemRow({ item, onFocus, onBlur, onChange }: {
+  item: Item; onFocus: () => void; onBlur: () => void; onChange: (patch: Partial<Item>) => void;
 }) {
+  const saved = item.status === "confirmed" ? item.text : "";
+  const [response, setResponse] = useState(saved);
+
+  // Saves a new response and marks the question as confirmed.
+  function confirm() {
+    if (!response.trim() || response.trim() === saved) return;
+    onChange({ text: response.trim(), status: "confirmed", reason: "" });
+  }
+
+  // The blue outline shows only while the cursor is in this card.
+  // All text starts at the same distance from the edge (px-3).
   return (
-    <li id={item.id} onFocus={onFocus} className={`border-b border-[#cbd9d8] py-4 px-3 ${active ? "bg-[#fff1d9]" : ""}`}>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <select aria-label="Status" value={item.status} onChange={(e) => onChange({ status: e.target.value as Status })}
-          className={`glass-select rounded-lg px-2 py-0.5 font-semibold capitalize ${TONE[item.status]}`}>
-          {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <select aria-label="Category" value={item.category} onChange={(e) => onChange({ category: e.target.value as Category })}
-          className="glass-select rounded-lg bg-white/20 px-2 py-1 text-[#526d73]">
-          {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
-        </select>
-        <input aria-label="Topic" value={item.topic} onChange={(e) => onChange({ topic: e.target.value })}
-          className="glass-input min-w-0 flex-1 rounded-lg px-2 py-1 font-semibold" />
-        {item.edited && <span className="text-[#123640]">Edited by you</span>}
-        <button onClick={onDelete} className="glass-button-secondary rounded-full px-3 py-1 text-xs font-semibold">Delete</button>
+    <li id={item.id} onFocus={onFocus} onBlur={onBlur}
+      className="rounded-3xl border border-[#cbd9d8] bg-white/70 p-5 shadow-sm focus-within:border-[#16697a] focus-within:ring-2 focus-within:ring-[#16697a]">
+      <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+        <span className={`rounded-full px-3 py-1 ${TONE[item.status]}`}>{STATUS_LABELS[item.status]}</span>
+        <span className="px-3 text-[#526d73]">{CATEGORY_LABELS[item.category]}</span>
       </div>
-      <textarea aria-label="Detail" value={item.text} rows={2} onChange={(e) => onChange({ text: e.target.value })}
-        className="glass-input mt-2 w-full resize-y rounded-xl p-2" />
-      {item.quote && <p className="font-serif italic text-[#526d73]">&ldquo;{item.quote}&rdquo;</p>}
-      {item.status !== "confirmed" && (
-        <>
-          {item.reason && <p className="text-sm text-[#526d73] mt-1">{item.reason}</p>}
-          <label className="mt-2 block text-sm">
-            Question for the client
-            <input value={item.question} onChange={(e) => onChange({ question: e.target.value })}
-              className="glass-input mt-1 w-full rounded-xl px-2 py-1" />
-          </label>
-        </>
-      )}
+
+      <div className="px-3">
+        <p className="mt-5 text-sm text-[#526d73]">Question</p>
+        <p className="mt-1 text-lg leading-7">{item.question || item.topic}</p>
+        {item.status === "unclear" && item.quote && (
+          <p className="mt-1 text-sm text-[#526d73]">Client said: &ldquo;{item.quote}&rdquo;</p>
+        )}
+        <label htmlFor={`${item.id}-response`} className="mt-4 block text-sm text-[#526d73]">Response</label>
+      </div>
+
+      <textarea id={`${item.id}-response`} value={response} rows={2} placeholder="Type the client's answer, then press Enter"
+        onChange={(e) => setResponse(e.target.value)}
+        onBlur={confirm}
+        onKeyDown={(e) => {
+          // Enter saves by leaving the box, Shift + Enter adds a new line.
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+        className="glass-input mt-1 block w-full resize-none rounded-2xl px-[11px] py-3" />
     </li>
   );
 }

@@ -6,7 +6,7 @@ const SAMPLES = [
     label: "Complete request",
     color: "#16a34a",
     hint: "Clear pages, deadline, budget and materials.",
-    text: "Hi! We need a website for our bakery, Sweet Crumb, so local customers can see our menu and send us enquiries. Please include a home page, a menu page with prices, an about page and a contact form that emails orders@sweetcrumb.example. It should work well on phones. We don't need online payments. Our budget is ₹40,000 and we want to launch by 15 March. We'll send the logo, photos and menu text by 1 February. Priya (the owner) will approve the designs.",
+    text: "Hi! Can you build a modern website for our bakery quickly? We want a menu page and a contact form. We'll send the photos next week. We will pay ₹30,000 and we can negotiate further. We are ready to pay any extra necessary costs that may occur and we need the website in 3 weeks. We will pay you after you deliver the whole project. We will compensate you for any extra features we want to add later. The deadline is flexible and the menu page and the contact form are essential for first launch of the website",
   },
   {
     label: "Incomplete request",
